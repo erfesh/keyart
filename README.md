@@ -20,7 +20,7 @@ Every title in a streaming catalog needs artwork in many shapes: a wide hero ban
 - **Template as JSON.** The current design is shown as a live JSON template, along with the API request a production tool would send.
 - **Export.** One click renders final files for the current title: Hero 1920×1080, Poster 1000×1500, Tile 1080×1080 and Story 1080×1920. Download each size as a PNG or a **layered PSD** (key art, gradient, tint with its blend mode and opacity, logo, title and label as separate named layers), or download everything as one ZIP with the template JSON included.
 - **Library.** Add a batch of key art images at once and tap one to use it. Wide images go to the wide slot and tall ones to the tall slot.
-- **Upload first.** Drop in your own wide and tall key art, tap each image to set its focal point, and type a title and label. One image is enough; it's used for every size until you add the other. Three presets show how it works.
+- **Three guided steps.** 1: add art by dropping, browsing or pasting as many images as you like (wide images feed the hero, tall ones the poster, tile and story). 2: tap the subject on a large view to set the focal point. 3: title, label, layers and export. Three presets show how it works.
 
 ![Batch render of the sample catalog](docs/batch.png)
 
