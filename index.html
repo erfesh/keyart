@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Keyart template engine</title>
-<meta name="claude:search" content="An interactive demo of an artwork template engine: one layered template renders movie key art at four sizes (hero, poster, square, story). Toggle layers, change the blend mode and tint, watch contrast checks pass or fail, and batch-render a whole catalog. Aluminium and black instrument look with an orange accent. Also called artwork automation, server-side compositing, or a design template renderer.">
+<meta name="claude:search" content="An interactive demo of an artwork template engine: one layered template turns a title's key art package into four sizes (hero, poster, square, story), cropping around a focal point. Upload your own art to try it. Toggle layers, change the blend mode and tint, watch contrast checks pass or fail, and batch-render a whole catalog. Aluminium and black instrument look with an orange accent. Also called artwork automation, server-side compositing, or a design template renderer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700;800&family=Vazirmatn:wght@700;800&family=Noto+Sans+JP:wght@700;900&display=swap">
 <style>
@@ -71,7 +71,7 @@ figcaption{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-betwee
       <label>Tint color<input type="color" id="tint" value="#ff4f00"></label>
       <label>Blend mode
         <select id="blend">
-          <option>multiply</option><option>screen</option><option selected>overlay</option><option>color</option><option>soft-light</option>
+          <option>multiply</option><option>screen</option><option>overlay</option><option>color</option><option selected>soft-light</option>
         </select>
       </label>
     </div>
@@ -80,7 +80,12 @@ figcaption{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-betwee
       <div class="layers" id="layers"></div>
     </div>
     <label class="chk"><input type="checkbox" id="autofix" checked> Auto-fix low contrast</label>
-    <p class="note" style="margin:0">Titles and artwork are invented samples, drawn in code.</p>
+    <div>
+      <h3>Try your own key art</h3>
+      <label style="margin-top:6px">Title<input id="ctitle" type="text" placeholder="Your Title" style="min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px"></label>
+      <label style="margin-top:8px">Image<input id="file" type="file" accept="image/*" style="font-size:14px"></label>
+    </div>
+    <p class="note" style="margin:0">Sample titles are invented. Their key art was generated for this demo.</p>
   </div>
 
   <div class="outs" id="outs"></div>
@@ -102,8 +107,8 @@ figcaption{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-betwee
   <p class="lede">The designer's layout becomes data. The renderer reads that data the same way every time, so one design turns into thousands of correct images.</p>
   <div class="steps">
     <div><b>Template</b><p>Layers, blend modes, masks, safe areas and type rules, saved as JSON. Recreated once from a Sketch, Figma or Photoshop design.</p></div>
-    <div><b>Data</b><p>Each title brings its artwork, name and label, pulled from the company's own catalog database through an API.</p></div>
-    <div><b>Render</b><p>A server composites the layers for every size. Long titles shrink and wrap to fit the safe area.</p></div>
+    <div><b>Data</b><p>Each title brings its key art package (wide and tall textless art with focal points), name and label, from the catalog through an API.</p></div>
+    <div><b>Render</b><p>For every size it picks the closest-shaped art, crops around the focal point, composites the layers, and fits the title.</p></div>
     <div><b>Check</b><p>It measures title contrast against the art and darkens the gradient until it passes WCAG AA.</p></div>
     <div><b>Export</b><p>PNGs for every product surface, named and versioned, ready for review instead of hand-made.</p></div>
   </div>
@@ -146,18 +151,16 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:12px;padd
     <h2>Batch the catalog</h2>
     <button class="go" id="run">Render every title and size</button>
   </div>
-  <p class="stat" id="stat">5 titles × 4 sizes = 20 images.</p>
+  <p class="stat" id="stat">3 titles × 4 sizes = 12 images.</p>
   <div class="grid" id="grid"></div>
 </section>
 
 <script>
 {
 const TITLES=[
- {id:'orbit',en:'The Quiet Orbit',fa:'مدار آرام',ja:'静かな軌道',pal:['#0d1b4c','#3a2f7a','#ffcf6b'],net:'Original film'},
- {id:'ember',en:'Salt and Ember',fa:'نمک و اخگر',ja:'塩と残り火',pal:['#3b0d0c','#b3431f','#ffd9a0'],net:'New series'},
- {id:'ferry',en:'Night Ferry',fa:'کشتی شبانه',ja:'夜のフェリー',pal:['#04141c','#0f4c5c','#9be3ff'],net:'Limited series'},
- {id:'harbor',en:'Glass Harbor',fa:'بندر شیشه‌ای',ja:'ガラスの港',pal:['#e8f1f2','#86b7c4','#1f3b4d'],net:'Documentary'},
- {id:'kings',en:'Paper Kings',fa:'پادشاهان کاغذی',ja:'紙の王たち',pal:['#f3e6c8','#d28b2d','#4a2a0c'],net:'Comedy special'}
+ {id:'orbit',en:'The Quiet Orbit',net:'Original film',tall:{src:'assets/quiet-orbit-poster.jpg',fx:.5,fy:.3},wide:{src:'assets/quiet-orbit-wide.jpg',fx:.72,fy:.42}},
+ {id:'ferry',en:'Night Ferry',net:'Limited series',tall:{src:'assets/night-ferry-poster.jpg',fx:.52,fy:.33},wide:{src:'assets/night-ferry-wide.jpg',fx:.76,fy:.38}},
+ {id:'kings',en:'Paper Kings',net:'Comedy special',tall:{src:'assets/paper-kings-poster.jpg',fx:.68,fy:.4},wide:{src:'assets/paper-kings-wide.jpg',fx:.75,fy:.42}}
 ];
 const SIZES=[
  {id:'hero',label:'Hero 16:9',w:640,h:360,anchor:'start'},
@@ -165,141 +168,145 @@ const SIZES=[
  {id:'square',label:'Tile 1:1',w:360,h:360,anchor:'center'},
  {id:'story',label:'Story 9:16',w:270,h:480,anchor:'center'}
 ];
-const FONTS={en:'800 Geist, system-ui, sans-serif',fa:'800 Vazirmatn',ja:'900 "Noto Sans JP"'};
+const FONT='800 Geist, system-ui, sans-serif';
 const LAYERS=[
- {k:'art',n:'Artwork',d:'image, cover'},
- {k:'grad',n:'Gradient',d:'bottom fade'},
- {k:'tint',n:'Tint',d:'masked, blended'},
- {k:'logo',n:'Logo',d:'top corner'},
- {k:'title',n:'Title',d:'auto-fit text'}
+ {k:'art',n:'Key art',d:'focal-point crop',on:1},
+ {k:'grad',n:'Gradient',d:'bottom fade',on:1},
+ {k:'tint',n:'Tint',d:'masked, blended',on:0},
+ {k:'logo',n:'Logo',d:'top corner',on:1},
+ {k:'title',n:'Title',d:'auto-fit text',on:1}
 ];
-const S={title:'orbit',loc:'en',tint:'#ff4f00',blend:'overlay',on:{art:1,grad:1,tint:1,logo:1,title:1},autofix:true};
+const S={title:'orbit',tint:'#ff4f00',blend:'soft-light',on:Object.fromEntries(LAYERS.map(l=>[l.k,l.on])),autofix:true};
 const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function rng(seed){let a=0;for(const c of seed)a=(a*31+c.charCodeAt(0))|0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function load(a){return a.img?Promise.resolve(a.img):new Promise(r=>{const i=new Image();i.onload=()=>{a.img=i;r(i)};i.onerror=()=>r(null);i.src=a.src})}
 
-function art(c,w,h,t){
- const r=rng(t.id),[a,b,s]=t.pal;
- let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,w,h);
- const m=Math.max(w,h);
- for(let i=0;i<40;i++){c.globalAlpha=r()*.6;c.fillStyle=s;c.beginPath();c.arc(r()*w,r()*h*.6,r()*m*.004+.5,0,7);c.fill()}
- c.globalAlpha=1;
- const sx=w*(.25+r()*.5),sy=h*(.28+r()*.15),sr=m*(.12+r()*.08);
- g=c.createRadialGradient(sx,sy,0,sx,sy,sr*2.2);g.addColorStop(0,s);g.addColorStop(.45,s+'88');g.addColorStop(1,s+'00');
- c.fillStyle=g;c.fillRect(0,0,w,h);
- for(let k=0;k<3;k++){
-  const base=h*(.55+k*.13),amp=h*(.05+r()*.06),f=(1+r()*2)/w*6.28,ph=r()*6;
-  c.fillStyle=k==2?'#000':`rgba(0,0,0,${.25+k*.2})`;
-  c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=4)c.lineTo(x,base+Math.sin(x*f+ph)*amp);c.lineTo(w,h);c.fill();
- }
+// pick the source whose shape is closest to the output's shape
+function pick(t,w,h){
+ const ar=w/h,d=a=>a&&a.img?Math.abs(Math.log(ar/(a.img.width/a.img.height))):9;
+ return d(t.wide)<=d(t.tall)?['wide',t.wide]:['tall',t.tall];
+}
+// cover crop that keeps the focal point in frame
+function cover(c,a,w,h){
+ const iw=a.img.width,ih=a.img.height,s=Math.max(w/iw,h/ih),dw=iw*s,dh=ih*s;
+ const x=Math.min(0,Math.max(w-dw,w/2-a.fx*dw)),y=Math.min(0,Math.max(h-dh,h/2-a.fy*dh));
+ c.drawImage(a.img,x,y,dw,dh);
 }
 
 function wrap(c,txt,maxW){
- const sp=txt.includes(' '),tk=sp?txt.split(' '):[...txt],out=[];let line='';
- for(const t of tk){const tr=line?line+(sp?' ':'')+t:t;if(c.measureText(tr).width>maxW&&line){out.push(line);line=t}else line=tr}
+ const tk=txt.split(' '),out=[];let line='';
+ for(const t of tk){const tr=line?line+' '+t:t;if(c.measureText(tr).width>maxW&&line){out.push(line);line=t}else line=tr}
  if(line)out.push(line);return out;
 }
 
-function render(cv,size,t,loc,o,scale=1){
+function render(cv,size,t,o,scale=1){
  const w=Math.round(size.w*scale),h=Math.round(size.h*scale);
  cv.width=w;cv.height=h;const c=cv.getContext('2d');
  let gA=.55,res;
  for(let pass=0;pass<6;pass++){
-  res=draw(c,w,h,size,t,loc,o,gA);
-  if(!o.autofix||!o.on.title||!o.on.art||res.ratio>=4.5)break;
+  res=draw(c,w,h,size,t,o,gA);
+  if(!o.autofix||!o.on.title||res.ratio>=4.5)break;
   gA=Math.min(1,gA+.12);
  }
  res.gA=gA;return res;
 }
 
-function draw(c,w,h,size,t,loc,o,gA){
- c.save();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.clearRect(0,0,w,h);
+function draw(c,w,h,size,t,o,gA){
+ c.save();c.globalCompositeOperation='source-over';c.globalAlpha=1;
  c.fillStyle='#16181b';c.fillRect(0,0,w,h);
- if(o.on.art)art(c,w,h,t);
- if(o.on.grad){const g=c.createLinearGradient(0,h*.3,0,h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${gA})`);c.fillStyle=g;c.fillRect(0,0,w,h)}
+ const [src,a]=pick(t,w,h);
+ if(o.on.art&&a&&a.img)cover(c,a,w,h);
+ if(o.on.grad){const g=c.createLinearGradient(0,h*.35,0,h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${gA})`);c.fillStyle=g;c.fillRect(0,0,w,h)}
  if(o.on.tint){
   const off=document.createElement('canvas');off.width=w;off.height=h;const x=off.getContext('2d');
   x.fillStyle=o.tint;x.fillRect(0,0,w,h);
   x.globalCompositeOperation='destination-in';
   const rg=x.createRadialGradient(w*.5,h*.35,0,w*.5,h*.35,Math.max(w,h)*.75);rg.addColorStop(0,'rgba(0,0,0,.9)');rg.addColorStop(1,'rgba(0,0,0,0)');
   x.fillStyle=rg;x.fillRect(0,0,w,h);
-  c.globalCompositeOperation=o.blend;c.globalAlpha=.7;c.drawImage(off,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;
+  c.globalCompositeOperation=o.blend;c.globalAlpha=.6;c.drawImage(off,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;
  }
- const rtl=loc=='fa',pad=Math.round(Math.min(w,h)*.07);
+ const pad=Math.round(Math.min(w,h)*.07);
  if(o.on.logo){
   const u=Math.max(9,Math.round(Math.min(w,h)*.05));
-  c.font=`800 ${u}px Geist, system-ui, sans-serif`;c.textBaseline='middle';
-  const label='KEYART',lw=c.measureText(label).width,box=u*.9,tot=box+u*.4+lw;
-  const lx=rtl?w-pad-tot:pad;
-  c.fillStyle='#ff4f00';c.fillRect(lx,pad,box,box);
-  c.fillStyle='#fff';c.textAlign='left';c.direction='ltr';c.fillText(label,lx+box+u*.4,pad+box/2+1);
+  c.font=`800 ${u}px Geist, system-ui, sans-serif`;c.textBaseline='middle';c.textAlign='left';
+  const box=u*.9;
+  c.fillStyle='#ff4f00';c.fillRect(pad,pad,box,box);
+  c.fillStyle='#fff';c.fillText('KEYART',pad+box+u*.4,pad+box/2+1);
  }
  let ratio=21;
  if(o.on.title){
-  const txt=t[loc],maxW=w-pad*2,maxH=(size.anchor=='start'?h*.4:h*.3);
-  let fs=Math.round((size.anchor=='start'?h*.17:w*.15)),lines;
-  for(;fs>10;fs-=2){c.font=`${FONTS[loc].replace(' ',' '+fs+'px ')}`;lines=wrap(c,txt,maxW);
+  const txt=t.en,maxW=w-pad*2,maxH=(size.anchor=='start'?h*.4:h*.3);
+  let fs=Math.round(size.anchor=='start'?h*.17:w*.15),lines;
+  for(;fs>10;fs-=2){c.font=FONT.replace(' ',' '+fs+'px ');lines=wrap(c,txt,maxW);
    if(lines.length<=2&&lines.length*fs*1.1<=maxH&&lines.every(l=>c.measureText(l).width<=maxW))break}
   const lh=fs*1.12,sub=Math.max(10,Math.round(fs*.32)),bh=lines.length*lh+sub*1.6,top=h-pad-bh;
-  // measure backdrop luminance behind the text box
-  const bx=size.anchor=='start'?(rtl?w-pad-maxW*.75:pad):w*.15,bw=size.anchor=='start'?maxW*.75:w*.7;
+  // measure the pixels behind the title before drawing it
+  const bw=size.anchor=='start'?Math.min(maxW,Math.max(...lines.map(l=>c.measureText(l).width))):Math.max(...lines.map(l=>c.measureText(l).width));
+  const bx=size.anchor=='start'?pad:(w-bw)/2;
   const d=c.getImageData(Math.max(0,bx|0),Math.max(0,top|0),Math.max(1,bw|0),Math.max(1,bh|0)).data;let L=0,n=0;
   for(let i=0;i<d.length;i+=16){const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};L+=.2126*f(d[i])+.7152*f(d[i+1])+.0722*f(d[i+2]);n++}
   L/=n||1;ratio=1.05/(L+.05);
-  c.direction=rtl?'rtl':'ltr';c.textBaseline='alphabetic';c.fillStyle='#fff';
-  const ax=size.anchor=='center'?w/2:(rtl?w-pad:pad);c.textAlign=size.anchor=='center'?'center':(rtl?'right':'left');
-  c.font=`${FONTS[loc].replace(' ',' '+fs+'px ')}`;
+  c.textBaseline='alphabetic';c.fillStyle='#fff';
+  const ax=size.anchor=='center'?w/2:pad;c.textAlign=size.anchor=='center'?'center':'left';
+  c.font=FONT.replace(' ',' '+fs+'px ');
   lines.forEach((l,i)=>c.fillText(l,ax,top+fs+i*lh));
-  c.font=`500 ${sub}px Geist, system-ui, sans-serif`;c.fillStyle='rgba(255,255,255,.8)';c.direction='ltr';
-  c.fillText(t.net.toUpperCase()==t.net?t.net:t.net,ax,top+lines.length*lh+sub*1.3);
+  c.font=`500 ${sub}px Geist, system-ui, sans-serif`;c.fillStyle='rgba(255,255,255,.82)';
+  c.fillText(t.net,ax,top+lines.length*lh+sub*1.3);
  }
  c.restore();
- return{ratio};
+ return{ratio,src};
 }
 
 function opts(){return{tint:S.tint,blend:S.blend,on:S.on,autofix:S.autofix}}
+const cur=()=>TITLES.find(x=>x.id==S.title);
 
 function draw4(){
- const t=TITLES.find(x=>x.id==S.title),o=opts();
+ const t=cur(),o=opts();
  for(const s of SIZES){
-  const res=render($('cv-'+s.id),s,t,S.loc,o);
+  const res=render($('cv-'+s.id),s,t,o);
   const ok=res.ratio>=4.5;
-  $('cap-'+s.id).innerHTML=`<span>${s.label} · ${s.w*2}×${s.h*2}</span><span class="${ok?'pass':'fail'}">Contrast ${res.ratio.toFixed(1)}:1 ${ok?'AA pass':'too low'}${o.autofix&&res.gA>.56&&ok?' (fixed)':''}</span>`;
+  $('cap-'+s.id).innerHTML=`<span>${s.label} · from ${res.src} art</span><span class="${ok?'pass':'fail'}">Contrast ${res.ratio.toFixed(1)}:1 ${ok?'AA pass':'too low'}${o.autofix&&res.gA>.56&&ok?' (fixed)':''}</span>`;
  }
  showJSON(t);
 }
 
-function tplObj(t){
- return{template:'title-keyart/v1',sizes:SIZES.map(s=>({id:s.id,width:s.w*2,height:s.h*2,titleAnchor:s.anchor})),
+function tplObj(){
+ return{template:'title-keyart/v1',sizes:SIZES.map(s=>({id:s.id,width:s.w*2,height:s.h*2,titleAnchor:s.anchor,source:'closest aspect (wide or tall)'})),
  layers:[
-  S.on.art&&{type:'image',src:'{{artwork}}',fit:'cover'},
-  S.on.grad&&{type:'gradient',direction:'to bottom',from:'rgba(0,0,0,0)',to:'rgba(0,0,0,0.55)',start:0.3},
-  S.on.tint&&{type:'fill',color:S.tint,blend:S.blend,opacity:0.7,mask:{type:'radial',center:[0.5,0.35],radius:0.75}},
+  S.on.art&&{type:'image',src:'{{keyart.wide | keyart.tall}}',fit:'cover',focalPoint:'{{keyart.focal}}'},
+  S.on.grad&&{type:'gradient',direction:'to bottom',from:'rgba(0,0,0,0)',to:'rgba(0,0,0,0.55)',start:0.35},
+  S.on.tint&&{type:'fill',color:S.tint,blend:S.blend,opacity:0.6,mask:{type:'radial',center:[0.5,0.35],radius:0.75}},
   S.on.logo&&{type:'logo',src:'{{brandMark}}',corner:'top-start',size:'5%'},
-  S.on.title&&{type:'text',value:'{{title.'+S.loc+'}}',font:FONTS[S.loc].split(' ')[1].replace(/[",]/g,''),weight:+FONTS[S.loc].split(' ')[0],fit:{maxLines:2,minSize:10},direction:S.loc=='fa'?'rtl':'ltr'}
+  S.on.title&&{type:'text',value:'{{title}}',font:'Geist',weight:800,fit:{maxLines:2,minSize:10}},
+  S.on.title&&{type:'text',value:'{{label}}',font:'Geist',weight:500,scale:0.32}
  ].filter(Boolean),
  checks:{titleContrast:{min:4.5,autoFix:S.autofix?'deepen-gradient':'none'}}};
 }
 function showJSON(t){
- $('tpl').textContent=JSON.stringify(tplObj(t),null,2);
+ $('tpl').textContent=JSON.stringify(tplObj(),null,2);
+ const body={template:'title-keyart/v1',sizes:['hero','poster','square','story'],data:{title:t.en,label:t.net,keyart:{
+  wide:{src:t.wide.src||'upload.jpg',focal:[t.wide.fx,t.wide.fy]},tall:{src:t.tall.src||'upload.jpg',focal:[t.tall.fx,t.tall.fy]}}}};
  $('api').textContent=`curl -X POST https://keyart.local/api/render \\
   -H "Content-Type: application/json" \\
-  -d '${JSON.stringify({template:'title-keyart/v1',sizes:['hero','poster','square','story'],locale:S.loc,data:{title:{[S.loc]:t[S.loc]},artwork:'assets/'+t.id+'.jpg',subtitle:t.net}},null,2).replace(/\n/g,'\n  ')}'
+  -d '${JSON.stringify(body,null,2).replace(/\n/g,'\n  ')}'
 
 # Response
 { "images": [
-    { "size": "hero",   "url": "/out/${t.id}-${S.loc}-hero.png",   "contrast": "pass" },
-    { "size": "poster", "url": "/out/${t.id}-${S.loc}-poster.png", "contrast": "pass" },
+    { "size": "hero",   "url": "/out/${t.id}-hero.png",   "contrast": "pass" },
+    { "size": "poster", "url": "/out/${t.id}-poster.png", "contrast": "pass" },
     ...
   ] }`;
 }
 
+function opt(){$('title').innerHTML=TITLES.map(t=>`<option value="${esc(t.id)}">${esc(t.en)}</option>`).join('');$('title').value=S.title}
+
 function build(){
- $('title').innerHTML=TITLES.map(t=>`<option value="${t.id}">${t.en}</option>`).join('');
- $('layers').innerHTML=LAYERS.map(l=>`<label><input type="checkbox" id="ly-${l.k}" data-k="${l.k}" checked>${l.n}<small>${l.d}</small></label>`).join('');
- const hero=SIZES[0],rest=SIZES.slice(1);
+ opt();
+ $('layers').innerHTML=LAYERS.map(l=>`<label><input type="checkbox" id="ly-${l.k}" data-k="${l.k}" ${l.on?'checked':''}>${l.n}<small>${l.d}</small></label>`).join('');
  const fig=s=>`<figure><canvas id="cv-${s.id}" aria-label="${s.label} render"></canvas><figcaption id="cap-${s.id}"></figcaption></figure>`;
- $('outs').innerHTML=`${fig(hero)}<div class="row3">${rest.map(fig).join('')}</div>`;
+ $('outs').innerHTML=`${fig(SIZES[0])}<div class="row3">${SIZES.slice(1).map(fig).join('')}</div>`;
+ $('blend').value=S.blend;
 }
 
 function bind(){
@@ -308,25 +315,32 @@ function bind(){
  $('blend').addEventListener('change',e=>{S.blend=e.target.value;draw4()});
  $('autofix').addEventListener('change',e=>{S.autofix=e.target.checked;draw4()});
  $('layers').addEventListener('change',e=>{const k=e.target.dataset.k;if(k){S.on[k]=e.target.checked?1:0;draw4()}});
+ $('file').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const img=new Image();img.onload=()=>{
+   const name=$('ctitle').value.trim()||'Your Title',a={img,fx:.5,fy:.4},b={img,fx:.5,fy:.4};
+   const i=TITLES.findIndex(t=>t.id=='custom');const t={id:'custom',en:name,net:'Your key art',tall:a,wide:b};
+   if(i>=0)TITLES[i]=t;else TITLES.push(t);S.title='custom';opt();draw4();
+  };img.src=URL.createObjectURL(f);
+ });
+ $('ctitle').addEventListener('input',e=>{const t=TITLES.find(t=>t.id=='custom');if(t){t.en=e.target.value.trim()||'Your Title';opt();if(S.title=='custom')draw4()}});
  document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText($(b.dataset.t).textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}
   setTimeout(()=>b.textContent='Copy',1500)}));
  $('run').addEventListener('click',()=>{
   const g=$('grid');g.innerHTML='';const o=opts(),t0=performance.now();let pass=0,fixed=0,n=0;
-  for(const loc of ['en'])for(const t of TITLES)for(const s of SIZES){
-   const cv=document.createElement('canvas');const r=render(cv,s,t,loc,o,.5);n++;
+  for(const t of TITLES)for(const s of SIZES){
+   const cv=document.createElement('canvas');const r=render(cv,s,t,o,.5);n++;
    if(r.ratio>=4.5)pass++;if(r.gA>.56)fixed++;
-   cv.setAttribute('aria-label',`${t.en}, ${s.label}, ${loc}`);g.appendChild(cv);
+   cv.setAttribute('aria-label',`${t.en}, ${s.label}`);g.appendChild(cv);
   }
   const ms=Math.round(performance.now()-t0);
   $('stat').innerHTML=`<b>${n}</b> images in <b>${ms} ms</b> · ${pass} pass contrast · ${fixed} auto-fixed`;
  });
 }
 
-build();bind();draw4();
-const fl=['800 40px Geist','500 20px Geist','800 40px Vazirmatn','900 40px "Noto Sans JP"'];
-const all=l=>TITLES.map(t=>t[l]).join('');
-Promise.all(fl.map(f=>document.fonts.load(f,f.includes('Vaz')?all('fa'):f.includes('JP')?all('ja'):all('en')))).then(draw4).catch(draw4);
+build();bind();
+Promise.all([...TITLES.flatMap(t=>[load(t.wide),load(t.tall)]),document.fonts.load('800 40px Geist'),document.fonts.load('500 20px Geist')].map(p=>p.catch(()=>0))).then(draw4);
 }
 </script>
 </body>

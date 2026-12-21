@@ -2,7 +2,7 @@
 
 **One layered template in. Artwork for every size out.**
 
-Keyart is a prototype of an artwork template engine for streaming and media catalogs. A designer defines a key art layout once: the artwork, gradient, masked tint with a blend mode, logo and title rules. The engine then renders that design for every title and every size, and checks that each title stays readable.
+Keyart is a prototype of an artwork template engine for streaming and media catalogs. Each title arrives with a key art package (textless wide and tall art, each with a focal point). A designer defines the layout once: gradient, masked tint with a blend mode, logo and title rules. The engine then composes that package into every size, and checks that each title stays readable.
 
 ![Keyart editor rendering one template at four sizes](docs/editor.png)
 
@@ -12,28 +12,30 @@ Every title in a streaming catalog needs artwork in many shapes: a wide hero ban
 
 ## What it does
 
-- **Layered compositing.** Artwork (cover fit), a bottom gradient, a tint drawn through a radial mask with a chosen blend mode (multiply, screen, overlay, color, soft light), a logo and a title. Each layer can be toggled to show how the final image is built.
+- **Key art packages.** Each title has textless wide (16:9) and tall (2:3) art. For every output, the engine picks the source closest in shape and crops around its focal point, so faces and subjects never get cut off.
+- **Layered compositing.** Key art, a bottom gradient, a tint drawn through a radial mask with a chosen blend mode (multiply, screen, overlay, color, soft light), a logo and a title. Each layer can be toggled to show how the final image is built.
 - **One template, four sizes.** Hero 16:9, poster 2:3, tile 1:1 and story 9:16, each with its own title anchor and safe area.
 - **Auto-fit type.** Titles shrink and wrap to at most two lines inside the safe area.
 - **Contrast check.** The renderer samples the pixels behind the title, calculates the WCAG contrast ratio against white text, and can deepen the gradient automatically until the title passes AA (4.5:1).
 - **Template as JSON.** The current design is shown as a live JSON template, along with the API request a production tool would send.
 - **Batch rendering.** One click renders the whole sample catalog at every size and reports pass and fix counts.
+- **Bring your own art.** Upload any image and type a title to see the template applied to it.
 
 ![Batch render of the sample catalog](docs/batch.png)
 
 ## Try it
 
-Open `index.html` in a browser. It has no build step and no dependencies, apart from Google Fonts.
+Serve the folder with any static server (for example `python3 -m http.server`) and open `index.html`. It has no build step and no dependencies, apart from Google Fonts.
 
-All titles and artwork are invented samples, drawn procedurally in code.
+The sample titles (The Quiet Orbit, Night Ferry, Paper Kings) are invented. Their key art in `assets/` was generated for this demo with Lumio, my own image tool, and contains no real people or real productions.
 
 ## How it works
 
 ```
-Template (JSON)  +  Title data (catalog API)
+Template (JSON)  +  Key art package + title data (catalog API)
         │
         ▼
-  Renderer: composite layers per size
+  Renderer: pick closest art, focal-point crop, composite layers per size
         │
         ▼
   Check: title contrast, auto-fix gradient
