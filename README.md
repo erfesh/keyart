@@ -18,14 +18,15 @@ Every title in a streaming catalog needs artwork in many shapes: a wide hero ban
 - **Auto-fit type.** Titles shrink and wrap to at most two lines inside the safe area.
 - **Contrast check.** The renderer samples the pixels behind the title, calculates the WCAG contrast ratio against white text, and can deepen the gradient automatically until the title passes AA (4.5:1).
 - **Template as JSON.** The current design is shown as a live JSON template, along with the API request a production tool would send.
-- **Batch rendering.** One click renders the whole sample catalog at every size and reports pass and fix counts.
+- **Export.** One click renders final files for the current title: Hero 1920×1080, Poster 1000×1500, Tile 1080×1080 and Story 1080×1920. Download each size as a PNG or a **layered PSD** (key art, gradient, tint with its blend mode and opacity, logo, title and label as separate named layers), or download everything as one ZIP with the template JSON included.
+- **Library.** Add a batch of key art images at once and tap one to use it. Wide images go to the wide slot and tall ones to the tall slot.
 - **Upload first.** Drop in your own wide and tall key art, tap each image to set its focal point, and type a title and label. One image is enough; it's used for every size until you add the other. Three presets show how it works.
 
 ![Batch render of the sample catalog](docs/batch.png)
 
 ## Try it
 
-Serve the folder with any static server (for example `python3 -m http.server`) and open `index.html`. It has no build step and no dependencies, apart from Google Fonts.
+Serve the folder with any static server (for example `python3 -m http.server`) and open `index.html`. It has no build step. Google Fonts load from Google, and [ag-psd](https://github.com/Agamnentzar/ag-psd) (PSD writing) and [JSZip](https://stuk.github.io/jszip/) load from a CDN only when you export.
 
 The sample titles (The Quiet Orbit, Night Ferry, Paper Kings) are invented. Their key art in `assets/` was generated for this demo with Lumio, my own image tool, and contains no real people or real productions.
 

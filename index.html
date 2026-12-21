@@ -72,6 +72,14 @@ figcaption{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-betwee
 .up{display:flex!important;align-items:center;justify-content:center;min-height:40px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:14px!important;color:var(--ink)!important;text-align:center}
 .up input{position:absolute;width:1px;height:1px;opacity:0}
 .up:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.libtop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.up.sm{min-height:36px;padding:0 12px}
+.lib{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lib:has(p){display:block}
+.lib button{padding:0;border:2px solid transparent;border-radius:8px;background:none;cursor:pointer;position:relative}
+.lib button img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block}
+.lib button b{position:absolute;inset-inline-start:3px;bottom:3px;font-size:10px;background:rgba(0,0,0,.7);color:#fff;border-radius:4px;padding:0 4px}
+.lib button[aria-pressed=true]{border-color:var(--acc)}
 .presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .presets button{border:2px solid transparent;border-radius:10px;padding:0;background:none;cursor:pointer;display:grid;gap:4px;font-size:12px;color:var(--mute);text-align:center}
 .presets img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;display:block}
@@ -91,6 +99,10 @@ figcaption{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-betwee
         <label class="up">Upload wide<input type="file" accept="image/*" id="f-wide"></label></div>
       <div class="slot"><div class="ph" id="ph-tall" style="aspect-ratio:2/3"><img id="img-tall" alt="Tall key art"><i class="dot" id="dot-tall"></i><span class="hint">Drop tall art</span></div>
         <label class="up">Upload tall<input type="file" accept="image/*" id="f-tall"></label></div>
+    </div>
+    <div>
+      <div class="libtop"><h3>Your library</h3><label class="up sm">Add images<input type="file" accept="image/*" multiple id="f-lib"></label></div>
+      <div class="lib" id="lib"><p class="note" style="margin:0">Add several key art files at once. Tap one to use it: wide images go to the wide slot, tall ones to the tall slot.</p></div>
     </div>
     <p class="note" style="margin:-6px 0 0">Tap the art to set its focal point. One image is enough; it's used for every size.</p>
     <div>
@@ -168,15 +180,28 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:12px;padd
 .go{min-height:48px;padding:0 22px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;cursor:pointer}
 .stat{font-size:15px;color:var(--mute)}
 .stat b{color:var(--ink);font-size:22px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.grid canvas{width:100%;height:auto;border-radius:6px;display:block}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.ghost{min-height:48px;padding:0 20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-weight:700;cursor:pointer}
+.ghost:disabled{opacity:.45;cursor:default}
+.grid{display:grid;grid-template-columns:minmax(0,1.778fr) minmax(0,.667fr) minmax(0,1fr) minmax(0,.5625fr);gap:14px;align-items:end}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.card{display:grid;gap:6px}
+.card canvas{width:100%;height:auto;border-radius:8px;display:block}
+.card .meta{font-size:13px;color:var(--mute)}
+.card .acts{display:flex;gap:6px}
+.card .acts button{flex:1;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;font-size:14px;font-weight:600}
 </style>
 <section class="wrap batch">
   <div class="top">
-    <h2>Batch the catalog</h2>
-    <button class="go" id="run">Render the catalog</button>
+    <div>
+      <h2>Export</h2>
+      <p class="stat" id="stat" style="margin:4px 0 0">Final files for the title you're working on: a PNG and a layered PSD per size.</p>
+    </div>
+    <div class="btns">
+      <button class="go" id="run">Render final files</button>
+      <button class="ghost" id="all" disabled>Download all (ZIP)</button>
+    </div>
   </div>
-  <p class="stat" id="stat">Every preset, plus your own art if you add it, at every size.</p>
   <div class="grid" id="grid"></div>
 </section>
 
@@ -188,10 +213,10 @@ const TITLES=[
  {id:'kings',en:'Paper Kings',net:'Comedy special',tall:{src:'assets/paper-kings-poster.jpg',fx:.68,fy:.4},wide:{src:'assets/paper-kings-wide.jpg',fx:.75,fy:.42}}
 ];
 const SIZES=[
- {id:'hero',label:'Hero 16:9',w:640,h:360,anchor:'start'},
- {id:'poster',label:'Poster 2:3',w:300,h:450,anchor:'center'},
- {id:'square',label:'Tile 1:1',w:360,h:360,anchor:'center'},
- {id:'story',label:'Story 9:16',w:270,h:480,anchor:'center'}
+ {id:'hero',label:'Hero 16:9',w:640,h:360,anchor:'start',ex:1920},
+ {id:'poster',label:'Poster 2:3',w:300,h:450,anchor:'center',ex:1000},
+ {id:'square',label:'Tile 1:1',w:360,h:360,anchor:'center',ex:1080},
+ {id:'story',label:'Story 9:16',w:270,h:480,anchor:'center',ex:1080}
 ];
 const FONT='800 Geist, system-ui, sans-serif';
 const LAYERS=[
@@ -226,62 +251,66 @@ function wrap(c,txt,maxW){
  if(line)out.push(line);return out;
 }
 
-function render(cv,size,t,o,scale=1){
- const w=Math.round(size.w*scale),h=Math.round(size.h*scale);
- cv.width=w;cv.height=h;const c=cv.getContext('2d');
- let gA=.55,res;
- for(let pass=0;pass<6;pass++){
-  res=draw(c,w,h,size,t,o,gA);
-  if(!o.autofix||!o.on.title||res.ratio>=4.5)break;
-  gA=Math.min(1,gA+.12);
- }
- res.gA=gA;return res;
-}
+function mk(w,h){const cv=document.createElement('canvas');cv.width=w;cv.height=h;return[cv,cv.getContext('2d')]}
 
-function draw(c,w,h,size,t,o,gA){
- c.save();c.globalCompositeOperation='source-over';c.globalAlpha=1;
- c.fillStyle='#16181b';c.fillRect(0,0,w,h);
- const [src,a]=pick(t,w,h);
+// build every layer as its own canvas, so the preview and the PSD come from the same source
+function layerSet(w,h,size,t,o,gA){
+ const L=[],[src,a]=pick(t,w,h);
+ let [cv,c]=mk(w,h);c.fillStyle='#16181b';c.fillRect(0,0,w,h);
  if(o.on.art&&a&&a.img)cover(c,a,w,h);
- if(o.on.grad){const g=c.createLinearGradient(0,h*.35,0,h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${gA})`);c.fillStyle=g;c.fillRect(0,0,w,h)}
+ L.push({name:o.on.art?'Key art':'Background',canvas:cv});
+ if(o.on.grad){[cv,c]=mk(w,h);const g=c.createLinearGradient(0,h*.35,0,h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${gA})`);c.fillStyle=g;c.fillRect(0,0,w,h);L.push({name:'Gradient',canvas:cv})}
  if(o.on.tint){
-  const off=document.createElement('canvas');off.width=w;off.height=h;const x=off.getContext('2d');
-  x.fillStyle=o.tint;x.fillRect(0,0,w,h);
-  x.globalCompositeOperation='destination-in';
-  const rg=x.createRadialGradient(w*.5,h*.35,0,w*.5,h*.35,Math.max(w,h)*.75);rg.addColorStop(0,'rgba(0,0,0,.9)');rg.addColorStop(1,'rgba(0,0,0,0)');
-  x.fillStyle=rg;x.fillRect(0,0,w,h);
-  c.globalCompositeOperation=o.blend;c.globalAlpha=.6;c.drawImage(off,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;
+  [cv,c]=mk(w,h);c.fillStyle=o.tint;c.fillRect(0,0,w,h);c.globalCompositeOperation='destination-in';
+  const rg=c.createRadialGradient(w*.5,h*.35,0,w*.5,h*.35,Math.max(w,h)*.75);rg.addColorStop(0,'rgba(0,0,0,.9)');rg.addColorStop(1,'rgba(0,0,0,0)');
+  c.fillStyle=rg;c.fillRect(0,0,w,h);L.push({name:'Tint',canvas:cv,blend:o.blend,opacity:.6});
  }
  const pad=Math.round(Math.min(w,h)*.07);
  if(o.on.logo){
-  const u=Math.max(9,Math.round(Math.min(w,h)*.05));
+  [cv,c]=mk(w,h);const u=Math.max(9,Math.round(Math.min(w,h)*.05));
   c.font=`800 ${u}px Geist, system-ui, sans-serif`;c.textBaseline='middle';c.textAlign='left';
-  const box=u*.9;
-  c.fillStyle='#ff4f00';c.fillRect(pad,pad,box,box);
-  c.fillStyle='#fff';c.fillText('KEYART',pad+box+u*.4,pad+box/2+1);
+  const box=u*.9;c.fillStyle='#ff4f00';c.fillRect(pad,pad,box,box);c.fillStyle='#fff';c.fillText('KEYART',pad+box+u*.4,pad+box/2+1);
+  L.push({name:'Logo',canvas:cv});
  }
- let ratio=21;
+ let area=null;
  if(o.on.title){
-  const txt=t.en,maxW=w-pad*2,maxH=(size.anchor=='start'?h*.4:h*.3);
+  [cv,c]=mk(w,h);
+  const txt=t.en||'Untitled',maxW=w-pad*2,maxH=(size.anchor=='start'?h*.4:h*.3);
   let fs=Math.round(size.anchor=='start'?h*.17:w*.15),lines;
   for(;fs>10;fs-=2){c.font=FONT.replace(' ',' '+fs+'px ');lines=wrap(c,txt,maxW);
    if(lines.length<=2&&lines.length*fs*1.1<=maxH&&lines.every(l=>c.measureText(l).width<=maxW))break}
   const lh=fs*1.12,sub=Math.max(10,Math.round(fs*.32)),bh=lines.length*lh+sub*1.6,top=h-pad-bh;
-  // measure the pixels behind the title before drawing it
-  const bw=size.anchor=='start'?Math.min(maxW,Math.max(...lines.map(l=>c.measureText(l).width))):Math.max(...lines.map(l=>c.measureText(l).width));
-  const bx=size.anchor=='start'?pad:(w-bw)/2;
-  const d=c.getImageData(Math.max(0,bx|0),Math.max(0,top|0),Math.max(1,bw|0),Math.max(1,bh|0)).data;let L=0,n=0;
-  for(let i=0;i<d.length;i+=16){const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};L+=.2126*f(d[i])+.7152*f(d[i+1])+.0722*f(d[i+2]);n++}
-  L/=n||1;ratio=1.05/(L+.05);
-  c.textBaseline='alphabetic';c.fillStyle='#fff';
-  const ax=size.anchor=='center'?w/2:pad;c.textAlign=size.anchor=='center'?'center':'left';
-  c.font=FONT.replace(' ',' '+fs+'px ');
+  const bw=Math.min(maxW,Math.max(...lines.map(l=>c.measureText(l).width)));
+  area={x:size.anchor=='start'?pad:(w-bw)/2,y:top,w:bw,h:bh};
+  const ax=size.anchor=='center'?w/2:pad;c.textAlign=size.anchor=='center'?'center':'left';c.textBaseline='alphabetic';c.fillStyle='#fff';
   lines.forEach((l,i)=>c.fillText(l,ax,top+fs+i*lh));
-  c.font=`500 ${sub}px Geist, system-ui, sans-serif`;c.fillStyle='rgba(255,255,255,.82)';
-  c.fillText(t.net,ax,top+lines.length*lh+sub*1.3);
+  L.push({name:'Title',canvas:cv});
+  if(t.net){const[cv2,c2]=mk(w,h);c2.font=`500 ${sub}px Geist, system-ui, sans-serif`;c2.fillStyle='rgba(255,255,255,.82)';c2.textAlign=c.textAlign;
+   c2.fillText(t.net,ax,top+lines.length*lh+sub*1.3);L.push({name:'Label',canvas:cv2})}
  }
- c.restore();
- return{ratio,src};
+ return{L,src,area};
+}
+
+function composite(c,L,skipText){
+ for(const l of L){if(skipText&&(l.name=='Title'||l.name=='Label'))continue;
+  c.globalCompositeOperation=l.blend||'source-over';c.globalAlpha=l.opacity??1;c.drawImage(l.canvas,0,0)}
+ c.globalCompositeOperation='source-over';c.globalAlpha=1;
+}
+
+function render(cv,size,t,o,scale=1){
+ const w=Math.round(size.w*scale),h=Math.round(size.h*scale);
+ cv.width=w;cv.height=h;const c=cv.getContext('2d');
+ let gA=.55,set,ratio=21;
+ for(let pass=0;pass<6;pass++){
+  set=layerSet(w,h,size,t,o,gA);c.clearRect(0,0,w,h);composite(c,set.L,true);ratio=21;
+  if(set.area){const A=set.area,d=c.getImageData(Math.max(0,A.x|0),Math.max(0,A.y|0),Math.max(1,A.w|0),Math.max(1,A.h|0)).data;let s=0,n=0;
+   const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};
+   for(let i=0;i<d.length;i+=16){s+=.2126*f(d[i])+.7152*f(d[i+1])+.0722*f(d[i+2]);n++}ratio=1.05/(s/(n||1)+.05)}
+  if(!o.autofix||!set.area||ratio>=4.5||gA>=1)break;
+  gA=Math.min(1,gA+.12);
+ }
+ c.clearRect(0,0,w,h);composite(c,set.L,false);
+ return{ratio,src:set.src,gA,L:set.L,w,h};
 }
 
 function opts(){return{tint:S.tint,blend:S.blend,on:S.on,autofix:S.autofix}}
@@ -289,8 +318,9 @@ const cur=()=>S.cur;
 
 function draw4(){
  const t=cur(),o=opts();
+ if(OUT.length){OUT=[];$('grid').innerHTML='';$('all').disabled=true;$('stat').textContent='Settings changed. Render again to get final files.'}
  for(const s of SIZES){
-  const res=render($('cv-'+s.id),s,t,o);
+  const res=render($('cv-'+s.id),s,t,o,2);
   const ok=res.ratio>=4.5;
   $('cap-'+s.id).innerHTML=`<span>${s.label} · ${res.src=='no'?'no art yet':'from '+res.src+' art'}</span><span class="${ok?'pass':'fail'}">Contrast ${res.ratio.toFixed(1)}:1 ${ok?'AA pass':'too low'}${o.autofix&&res.gA>.56&&ok?' (fixed)':''}</span>`;
  }
@@ -298,7 +328,7 @@ function draw4(){
 }
 
 function tplObj(){
- return{template:'title-keyart/v1',sizes:SIZES.map(s=>({id:s.id,width:s.w*2,height:s.h*2,titleAnchor:s.anchor,source:'closest aspect (wide or tall)'})),
+ return{template:'title-keyart/v1',sizes:SIZES.map(s=>({id:s.id,width:s.ex,height:Math.round(s.h*s.ex/s.w),titleAnchor:s.anchor,source:'closest aspect (wide or tall)'})),
  layers:[
   S.on.art&&{type:'image',src:'{{keyart.wide | keyart.tall}}',fit:'cover',focalPoint:'{{keyart.focal}}'},
   S.on.grad&&{type:'gradient',direction:'to bottom',from:'rgba(0,0,0,0)',to:'rgba(0,0,0,0.55)',start:0.35},
@@ -334,6 +364,7 @@ function slots(){
   else{ph.classList.remove('has');ph.style.aspectRatio=k=='wide'?'16/9':'2/3'}
  }
  for(const b of $('presets').children)b.setAttribute('aria-pressed',b.dataset.id==S.preset);
+ if(typeof libMark=='function')libMark();
 }
 function usePreset(id){
  const p=TITLES.find(t=>t.id==id);S.preset=id;
@@ -342,13 +373,7 @@ function usePreset(id){
 }
 function setArt(k,file){
  if(!file||!file.type.startsWith('image/'))return;
- const img=new Image();img.onload=()=>{
-  if(S.preset){S.preset=null;S.cur.wide={fx:.5,fy:.4};S.cur.tall={fx:.5,fy:.4}}
-  S.cur[k]={img,fx:.5,fy:.4};
-  // one image covers both shapes until the other slot gets its own
-  const o=k=='wide'?'tall':'wide';if(!S.cur[o].img||S.cur[o].auto)S.cur[o]={img,fx:.5,fy:.4,auto:1};
-  slots();draw4();
- };img.src=URL.createObjectURL(file);
+ const img=new Image();img.onload=()=>{LIB.push({img,name:file.name});useImg(k,img);libDraw()};img.src=URL.createObjectURL(file);
 }
 
 function build(){
@@ -380,17 +405,75 @@ function bind(){
  document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText($(b.dataset.t).textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}
   setTimeout(()=>b.textContent='Copy',1500)}));
- $('run').addEventListener('click',()=>{
-  const g=$('grid');g.innerHTML='';const o=opts(),t0=performance.now();let pass=0,fixed=0,n=0;
-  const list=S.preset?TITLES:[S.cur,...TITLES];
-  for(const t of list)for(const s of SIZES){
-   const cv=document.createElement('canvas');const r=render(cv,s,t,o,.5);n++;
-   if(r.ratio>=4.5)pass++;if(r.gA>.56)fixed++;
-   cv.setAttribute('aria-label',`${t.en}, ${s.label}`);g.appendChild(cv);
-  }
-  const ms=Math.round(performance.now()-t0);
-  $('stat').innerHTML=`<b>${n}</b> images in <b>${ms} ms</b> · ${pass} pass contrast · ${fixed} auto-fixed`;
+ $('f-lib').addEventListener('change',e=>{addLib([...e.target.files]);e.target.value=''});
+ $('lib').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=LIB[+b.dataset.i];
+  const k=it.img.width>=it.img.height?'wide':'tall';useImg(k,it.img);libMark()});
+ $('run').addEventListener('click',exportAll);
+ $('all').addEventListener('click',zipAll);
+ $('grid').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;const it=OUT[+b.dataset.i];
+  b.disabled=true;(b.dataset.f=='png'?pngBlob(it).then(x=>save(it.base+'.png',x)):psdBlob(it).then(x=>save(it.base+'.psd',x))).catch(err=>flash(err)).finally(()=>b.disabled=false)});
+}
+
+// ---------- library ----------
+const LIB=[];
+function addLib(files){
+ const imgs=files.filter(f=>f.type.startsWith('image/'));
+ Promise.all(imgs.map(f=>new Promise(r=>{const i=new Image();i.onload=()=>r({img:i,name:f.name});i.onerror=()=>r(null);i.src=URL.createObjectURL(f)}))).then(list=>{
+  for(const it of list)if(it)LIB.push(it);libDraw();
  });
+}
+function libDraw(){
+ $('lib').innerHTML=LIB.length?LIB.map((it,i)=>`<button type="button" data-i="${i}" aria-pressed="false" title="${esc(it.name)}"><img src="${it.img.src}" alt="${esc(it.name)}"><b>${it.img.width>=it.img.height?'wide':'tall'}</b></button>`).join(''):'';
+ libMark();
+}
+function libMark(){for(const b of $('lib').querySelectorAll('button')){const im=LIB[+b.dataset.i].img;b.setAttribute('aria-pressed',S.cur&&(S.cur.wide.img===im&&!S.cur.wide.auto||S.cur.tall.img===im&&!S.cur.tall.auto))}}
+function useImg(k,img){
+ if(S.preset){S.preset=null;S.cur.wide={fx:.5,fy:.4};S.cur.tall={fx:.5,fy:.4}}
+ S.cur[k]={img,fx:.5,fy:.4};
+ const o=k=='wide'?'tall':'wide';if(!S.cur[o].img||S.cur[o].auto)S.cur[o]={img,fx:.5,fy:.4,auto:1};
+ slots();draw4();
+}
+
+// ---------- export ----------
+let OUT=[];
+const lib=(g,src)=>window[g]?Promise.resolve(window[g]):new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=()=>res(window[g]);sc.onerror=()=>rej(new Error('Could not load '+g));document.head.appendChild(sc)});
+const psdLib=()=>lib('agPsd','https://cdn.jsdelivr.net/npm/ag-psd@34.2.3/dist/bundle.js');
+const zipLib=()=>lib('JSZip','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+const BLEND={'multiply':'multiply','screen':'screen','overlay':'overlay','color':'color','soft-light':'soft light'};
+function flash(e){$('stat').textContent=(e&&e.message)||'Something went wrong. Try again.'}
+function pngBlob(it){return new Promise(r=>it.cv.toBlob(r,'image/png'))}
+async function psdBlob(it){
+ const P=await psdLib();
+ const psd={width:it.w,height:it.h,canvas:it.cv,children:it.L.map(l=>({name:l.name,canvas:l.canvas,opacity:l.opacity??1,blendMode:l.blend?BLEND[l.blend]:'normal'}))};
+ return new Blob([P.writePsd(psd,{generateThumbnail:true})]);
+}
+let dl;
+async function save(name,blob){
+ if(window.claude&&claude.use){dl=dl||await claude.use('downloads');
+  if(dl){try{await dl.save({filename:name,data:blob})}catch(e){if(e&&e.code!='declined')flash({message:'Download did not go through ('+(e.code||'error')+'). Try again.'})}return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function exportAll(){
+ const t=cur(),o=opts(),name=slug(t.en),g=$('grid');OUT=[];g.innerHTML='';let pass=0;
+ for(const s of SIZES){
+  const cv=document.createElement('canvas'),r=render(cv,s,t,o,s.ex/s.w);
+  const it={cv,L:r.L,w:r.w,h:r.h,base:`${name}_${s.id}_${r.w}x${r.h}`,ok:r.ratio>=4.5};OUT.push(it);if(it.ok)pass++;
+  const i=OUT.length-1,card=document.createElement('div');card.className='card';
+  card.innerHTML=`<div class="meta">${s.label} · ${r.w}×${r.h} · ${it.L.length} layers</div><div class="acts"><button data-f="png" data-i="${i}">PNG</button><button data-f="psd" data-i="${i}">PSD</button></div>`;
+  cv.setAttribute('aria-label',`${t.en}, ${s.label}`);card.prepend(cv);g.appendChild(card);
+ }
+ $('all').disabled=false;
+ $('stat').textContent=`${OUT.length} sizes of “${t.en}” ready · ${pass} of ${OUT.length} pass contrast · PSDs keep every layer, blend mode and opacity.`;
+}
+async function zipAll(){
+ const b=$('all');b.disabled=true;const old=b.textContent;b.textContent='Packing…';
+ try{
+  const Z=await zipLib(),z=new Z(),name=slug(cur().en);
+  for(const it of OUT){z.file(it.base+'.png',await pngBlob(it));z.file(it.base+'.psd',await psdBlob(it))}
+  z.file('template.json',JSON.stringify(tplObj(),null,2));
+  await save(name+'_keyart.zip',await z.generateAsync({type:'blob'}));
+ }catch(e){flash(e)}
+ b.textContent=old;b.disabled=false;
 }
 
 build();bind();
