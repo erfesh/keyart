@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keyart template engine</title>
+<meta name="claude:search" content="An interactive demo of an artwork template engine: one layered template renders movie key art at four sizes (hero, poster, square, story). Toggle layers, change the blend mode and tint, watch contrast checks pass or fail, and batch-render a whole catalog. Aluminium and black instrument look with an orange accent. Also called artwork automation, server-side compositing, or a design template renderer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700;800&family=Vazirmatn:wght@700;800&family=Noto+Sans+JP:wght@700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f6f6f7,#1d1f22);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5d6168,#9aa0a8);--line:light-dark(#cfd2d6,#30333a);--acc:#ff4f00;--ok:light-dark(#127a3a,#4bd37f);--bad:light-dark(#b3261e,#ff7a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0;font-weight:800}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#111214;color:#eceef0}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between;padding-block:22px}
+header h1{font-size:clamp(32px,5vw,52px)}
+header h1 b{color:var(--acc)}
+header p{margin:0;color:#b8bcc2;max-width:60ch}
+.note{font-size:13px;color:var(--mute)}
+</style>
+<header><div class="wrap">
+  <h1>Keyart<b>.</b></h1>
+  <p>Design one layered template. Feed it a list of titles. It renders every size, checks readability, and batches a whole catalog.</p>
+</div></header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;padding-block:24px}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.ctl{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:14px;align-content:start}
+.ctl label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.ctl select,.ctl input[type=color]{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;width:100%}
+.ctl input[type=color]{padding:4px}
+.ctl h3{font-size:15px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:44px;border:0;background:transparent;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.layers{display:grid;gap:2px}
+.layers label{display:flex;gap:10px;align-items:center;min-height:36px;color:var(--ink);font-size:15px;cursor:pointer}
+.layers input{width:20px;height:20px;accent-color:var(--acc)}
+.layers small{margin-inline-start:auto;color:var(--mute);font-size:13px}
+.chk{display:flex!important;gap:10px;align-items:center;color:var(--ink)!important;font-size:15px!important;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.outs{display:grid;gap:16px;align-content:start}
+.row3{display:grid;grid-template-columns:minmax(0,.667fr) minmax(0,1fr) minmax(0,.5625fr);gap:12px;align-items:start}
+.col{display:grid;gap:16px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+figure{margin:0;display:grid;gap:6px}
+figure canvas{width:100%;height:auto;border-radius:10px;display:block;background:#000}
+figcaption{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;font-size:13px;color:var(--mute)}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--bad);font-weight:700}
+</style>
+<main class="wrap">
+<section class="stage" aria-label="Live template renderer">
+  <div class="ctl">
+    <label>Title (sample catalog)
+      <select id="title"></select>
+    </label>
+    <div class="row2">
+      <label>Tint color<input type="color" id="tint" value="#ff4f00"></label>
+      <label>Blend mode
+        <select id="blend">
+          <option>multiply</option><option>screen</option><option selected>overlay</option><option>color</option><option>soft-light</option>
+        </select>
+      </label>
+    </div>
+    <div>
+      <h3>Layers, bottom to top</h3>
+      <div class="layers" id="layers"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="autofix" checked> Auto-fix low contrast</label>
+    <p class="note" style="margin:0">Titles and artwork are invented samples, drawn in code.</p>
+  </div>
+
+  <div class="outs" id="outs"></div>
+</section>
+</main>
+
+<style>
+.band{background:#111214;color:#eceef0;padding-block:40px}
+.band h2{font-size:clamp(28px,4vw,40px);margin-bottom:8px}
+.band .lede{color:#b8bcc2;max-width:62ch;margin:0 0 24px}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:#2a2d33;border-radius:12px;overflow:hidden}
+@media(max-width:800px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps div{background:#17191c;padding:16px}
+.steps b{display:block;color:var(--acc);font-size:15px;margin-bottom:4px}
+.steps p{margin:0;font-size:14px;color:#c4c8ce}
+</style>
+<section class="band"><div class="wrap">
+  <h2>How it works</h2>
+  <p class="lede">The designer's layout becomes data. The renderer reads that data the same way every time, so one design turns into thousands of correct images.</p>
+  <div class="steps">
+    <div><b>Template</b><p>Layers, blend modes, masks, safe areas and type rules, saved as JSON. Recreated once from a Sketch, Figma or Photoshop design.</p></div>
+    <div><b>Data</b><p>Each title brings its artwork, name and label, pulled from the company's own catalog database through an API.</p></div>
+    <div><b>Render</b><p>A server composites the layers for every size. Long titles shrink and wrap to fit the safe area.</p></div>
+    <div><b>Check</b><p>It measures title contrast against the art and darkens the gradient until it passes WCAG AA.</p></div>
+    <div><b>Export</b><p>PNGs for every product surface, named and versioned, ready for review instead of hand-made.</p></div>
+  </div>
+</div></section>
+
+<style>
+.code{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding-block:40px}
+@media(max-width:860px){.code{grid-template-columns:minmax(0,1fr)}}
+.code h2{font-size:28px;margin-bottom:6px}
+.code p{margin:0 0 12px;color:var(--mute)}
+.box{position:relative}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0;font:13px/1.5 ui-monospace,Menlo,monospace;max-height:420px}
+.copy{position:absolute;top:8px;inset-inline-end:8px;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+</style>
+<section class="wrap code">
+  <div>
+    <h2>The template, live</h2>
+    <p>This updates as you change the controls. It's the whole design, as data.</p>
+    <div class="box"><button class="copy" data-t="tpl">Copy</button><pre id="tpl"></pre></div>
+  </div>
+  <div>
+    <h2>The API call</h2>
+    <p>A production team or another tool asks for artwork the same way.</p>
+    <div class="box"><button class="copy" data-t="api">Copy</button><pre id="api"></pre></div>
+  </div>
+</section>
+
+<style>
+.batch{padding-bottom:48px}
+.batch .top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.batch h2{font-size:28px}
+.go{min-height:48px;padding:0 22px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;cursor:pointer}
+.stat{font-size:15px;color:var(--mute)}
+.stat b{color:var(--ink);font-size:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.grid canvas{width:100%;height:auto;border-radius:6px;display:block}
+</style>
+<section class="wrap batch">
+  <div class="top">
+    <h2>Batch the catalog</h2>
+    <button class="go" id="run">Render every title and size</button>
+  </div>
+  <p class="stat" id="stat">5 titles × 4 sizes = 20 images.</p>
+  <div class="grid" id="grid"></div>
+</section>
+
+<script>
+{
+const TITLES=[
+ {id:'orbit',en:'The Quiet Orbit',fa:'مدار آرام',ja:'静かな軌道',pal:['#0d1b4c','#3a2f7a','#ffcf6b'],net:'Original film'},
+ {id:'ember',en:'Salt and Ember',fa:'نمک و اخگر',ja:'塩と残り火',pal:['#3b0d0c','#b3431f','#ffd9a0'],net:'New series'},
+ {id:'ferry',en:'Night Ferry',fa:'کشتی شبانه',ja:'夜のフェリー',pal:['#04141c','#0f4c5c','#9be3ff'],net:'Limited series'},
+ {id:'harbor',en:'Glass Harbor',fa:'بندر شیشه‌ای',ja:'ガラスの港',pal:['#e8f1f2','#86b7c4','#1f3b4d'],net:'Documentary'},
+ {id:'kings',en:'Paper Kings',fa:'پادشاهان کاغذی',ja:'紙の王たち',pal:['#f3e6c8','#d28b2d','#4a2a0c'],net:'Comedy special'}
+];
+const SIZES=[
+ {id:'hero',label:'Hero 16:9',w:640,h:360,anchor:'start'},
+ {id:'poster',label:'Poster 2:3',w:300,h:450,anchor:'center'},
+ {id:'square',label:'Tile 1:1',w:360,h:360,anchor:'center'},
+ {id:'story',label:'Story 9:16',w:270,h:480,anchor:'center'}
+];
+const FONTS={en:'800 Geist, system-ui, sans-serif',fa:'800 Vazirmatn',ja:'900 "Noto Sans JP"'};
+const LAYERS=[
+ {k:'art',n:'Artwork',d:'image, cover'},
+ {k:'grad',n:'Gradient',d:'bottom fade'},
+ {k:'tint',n:'Tint',d:'masked, blended'},
+ {k:'logo',n:'Logo',d:'top corner'},
+ {k:'title',n:'Title',d:'auto-fit text'}
+];
+const S={title:'orbit',loc:'en',tint:'#ff4f00',blend:'overlay',on:{art:1,grad:1,tint:1,logo:1,title:1},autofix:true};
+const $=i=>document.getElementById(i);
+
+function rng(seed){let a=0;for(const c of seed)a=(a*31+c.charCodeAt(0))|0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+function art(c,w,h,t){
+ const r=rng(t.id),[a,b,s]=t.pal;
+ let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,w,h);
+ const m=Math.max(w,h);
+ for(let i=0;i<40;i++){c.globalAlpha=r()*.6;c.fillStyle=s;c.beginPath();c.arc(r()*w,r()*h*.6,r()*m*.004+.5,0,7);c.fill()}
+ c.globalAlpha=1;
+ const sx=w*(.25+r()*.5),sy=h*(.28+r()*.15),sr=m*(.12+r()*.08);
+ g=c.createRadialGradient(sx,sy,0,sx,sy,sr*2.2);g.addColorStop(0,s);g.addColorStop(.45,s+'88');g.addColorStop(1,s+'00');
+ c.fillStyle=g;c.fillRect(0,0,w,h);
+ for(let k=0;k<3;k++){
+  const base=h*(.55+k*.13),amp=h*(.05+r()*.06),f=(1+r()*2)/w*6.28,ph=r()*6;
+  c.fillStyle=k==2?'#000':`rgba(0,0,0,${.25+k*.2})`;
+  c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=4)c.lineTo(x,base+Math.sin(x*f+ph)*amp);c.lineTo(w,h);c.fill();
+ }
+}
+
+function wrap(c,txt,maxW){
+ const sp=txt.includes(' '),tk=sp?txt.split(' '):[...txt],out=[];let line='';
+ for(const t of tk){const tr=line?line+(sp?' ':'')+t:t;if(c.measureText(tr).width>maxW&&line){out.push(line);line=t}else line=tr}
+ if(line)out.push(line);return out;
+}
+
+function render(cv,size,t,loc,o,scale=1){
+ const w=Math.round(size.w*scale),h=Math.round(size.h*scale);
+ cv.width=w;cv.height=h;const c=cv.getContext('2d');
+ let gA=.55,res;
+ for(let pass=0;pass<6;pass++){
+  res=draw(c,w,h,size,t,loc,o,gA);
+  if(!o.autofix||!o.on.title||!o.on.art||res.ratio>=4.5)break;
+  gA=Math.min(1,gA+.12);
+ }
+ res.gA=gA;return res;
+}
+
+function draw(c,w,h,size,t,loc,o,gA){
+ c.save();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.clearRect(0,0,w,h);
+ c.fillStyle='#16181b';c.fillRect(0,0,w,h);
+ if(o.on.art)art(c,w,h,t);
+ if(o.on.grad){const g=c.createLinearGradient(0,h*.3,0,h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${gA})`);c.fillStyle=g;c.fillRect(0,0,w,h)}
+ if(o.on.tint){
+  const off=document.createElement('canvas');off.width=w;off.height=h;const x=off.getContext('2d');
+  x.fillStyle=o.tint;x.fillRect(0,0,w,h);
+  x.globalCompositeOperation='destination-in';
+  const rg=x.createRadialGradient(w*.5,h*.35,0,w*.5,h*.35,Math.max(w,h)*.75);rg.addColorStop(0,'rgba(0,0,0,.9)');rg.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle=rg;x.fillRect(0,0,w,h);
+  c.globalCompositeOperation=o.blend;c.globalAlpha=.7;c.drawImage(off,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;
+ }
+ const rtl=loc=='fa',pad=Math.round(Math.min(w,h)*.07);
+ if(o.on.logo){
+  const u=Math.max(9,Math.round(Math.min(w,h)*.05));
+  c.font=`800 ${u}px Geist, system-ui, sans-serif`;c.textBaseline='middle';
+  const label='KEYART',lw=c.measureText(label).width,box=u*.9,tot=box+u*.4+lw;
+  const lx=rtl?w-pad-tot:pad;
+  c.fillStyle='#ff4f00';c.fillRect(lx,pad,box,box);
+  c.fillStyle='#fff';c.textAlign='left';c.direction='ltr';c.fillText(label,lx+box+u*.4,pad+box/2+1);
+ }
+ let ratio=21;
+ if(o.on.title){
+  const txt=t[loc],maxW=w-pad*2,maxH=(size.anchor=='start'?h*.4:h*.3);
+  let fs=Math.round((size.anchor=='start'?h*.17:w*.15)),lines;
+  for(;fs>10;fs-=2){c.font=`${FONTS[loc].replace(' ',' '+fs+'px ')}`;lines=wrap(c,txt,maxW);
+   if(lines.length<=2&&lines.length*fs*1.1<=maxH&&lines.every(l=>c.measureText(l).width<=maxW))break}
+  const lh=fs*1.12,sub=Math.max(10,Math.round(fs*.32)),bh=lines.length*lh+sub*1.6,top=h-pad-bh;
+  // measure backdrop luminance behind the text box
+  const bx=size.anchor=='start'?(rtl?w-pad-maxW*.75:pad):w*.15,bw=size.anchor=='start'?maxW*.75:w*.7;
+  const d=c.getImageData(Math.max(0,bx|0),Math.max(0,top|0),Math.max(1,bw|0),Math.max(1,bh|0)).data;let L=0,n=0;
+  for(let i=0;i<d.length;i+=16){const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};L+=.2126*f(d[i])+.7152*f(d[i+1])+.0722*f(d[i+2]);n++}
+  L/=n||1;ratio=1.05/(L+.05);
+  c.direction=rtl?'rtl':'ltr';c.textBaseline='alphabetic';c.fillStyle='#fff';
+  const ax=size.anchor=='center'?w/2:(rtl?w-pad:pad);c.textAlign=size.anchor=='center'?'center':(rtl?'right':'left');
+  c.font=`${FONTS[loc].replace(' ',' '+fs+'px ')}`;
+  lines.forEach((l,i)=>c.fillText(l,ax,top+fs+i*lh));
+  c.font=`500 ${sub}px Geist, system-ui, sans-serif`;c.fillStyle='rgba(255,255,255,.8)';c.direction='ltr';
+  c.fillText(t.net.toUpperCase()==t.net?t.net:t.net,ax,top+lines.length*lh+sub*1.3);
+ }
+ c.restore();
+ return{ratio};
+}
+
+function opts(){return{tint:S.tint,blend:S.blend,on:S.on,autofix:S.autofix}}
+
+function draw4(){
+ const t=TITLES.find(x=>x.id==S.title),o=opts();
+ for(const s of SIZES){
+  const res=render($('cv-'+s.id),s,t,S.loc,o);
+  const ok=res.ratio>=4.5;
+  $('cap-'+s.id).innerHTML=`<span>${s.label} · ${s.w*2}×${s.h*2}</span><span class="${ok?'pass':'fail'}">Contrast ${res.ratio.toFixed(1)}:1 ${ok?'AA pass':'too low'}${o.autofix&&res.gA>.56&&ok?' (fixed)':''}</span>`;
+ }
+ showJSON(t);
+}
+
+function tplObj(t){
+ return{template:'title-keyart/v1',sizes:SIZES.map(s=>({id:s.id,width:s.w*2,height:s.h*2,titleAnchor:s.anchor})),
+ layers:[
+  S.on.art&&{type:'image',src:'{{artwork}}',fit:'cover'},
+  S.on.grad&&{type:'gradient',direction:'to bottom',from:'rgba(0,0,0,0)',to:'rgba(0,0,0,0.55)',start:0.3},
+  S.on.tint&&{type:'fill',color:S.tint,blend:S.blend,opacity:0.7,mask:{type:'radial',center:[0.5,0.35],radius:0.75}},
+  S.on.logo&&{type:'logo',src:'{{brandMark}}',corner:'top-start',size:'5%'},
+  S.on.title&&{type:'text',value:'{{title.'+S.loc+'}}',font:FONTS[S.loc].split(' ')[1].replace(/[",]/g,''),weight:+FONTS[S.loc].split(' ')[0],fit:{maxLines:2,minSize:10},direction:S.loc=='fa'?'rtl':'ltr'}
+ ].filter(Boolean),
+ checks:{titleContrast:{min:4.5,autoFix:S.autofix?'deepen-gradient':'none'}}};
+}
+function showJSON(t){
+ $('tpl').textContent=JSON.stringify(tplObj(t),null,2);
+ $('api').textContent=`curl -X POST https://keyart.local/api/render \\
+  -H "Content-Type: application/json" \\
+  -d '${JSON.stringify({template:'title-keyart/v1',sizes:['hero','poster','square','story'],locale:S.loc,data:{title:{[S.loc]:t[S.loc]},artwork:'assets/'+t.id+'.jpg',subtitle:t.net}},null,2).replace(/\n/g,'\n  ')}'
+
+# Response
+{ "images": [
+    { "size": "hero",   "url": "/out/${t.id}-${S.loc}-hero.png",   "contrast": "pass" },
+    { "size": "poster", "url": "/out/${t.id}-${S.loc}-poster.png", "contrast": "pass" },
+    ...
+  ] }`;
+}
+
+function build(){
+ $('title').innerHTML=TITLES.map(t=>`<option value="${t.id}">${t.en}</option>`).join('');
+ $('layers').innerHTML=LAYERS.map(l=>`<label><input type="checkbox" id="ly-${l.k}" data-k="${l.k}" checked>${l.n}<small>${l.d}</small></label>`).join('');
+ const hero=SIZES[0],rest=SIZES.slice(1);
+ const fig=s=>`<figure><canvas id="cv-${s.id}" aria-label="${s.label} render"></canvas><figcaption id="cap-${s.id}"></figcaption></figure>`;
+ $('outs').innerHTML=`${fig(hero)}<div class="row3">${rest.map(fig).join('')}</div>`;
+}
+
+function bind(){
+ $('title').addEventListener('change',e=>{S.title=e.target.value;draw4()});
+ $('tint').addEventListener('input',e=>{S.tint=e.target.value;draw4()});
+ $('blend').addEventListener('change',e=>{S.blend=e.target.value;draw4()});
+ $('autofix').addEventListener('change',e=>{S.autofix=e.target.checked;draw4()});
+ $('layers').addEventListener('change',e=>{const k=e.target.dataset.k;if(k){S.on[k]=e.target.checked?1:0;draw4()}});
+ document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText($(b.dataset.t).textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}
+  setTimeout(()=>b.textContent='Copy',1500)}));
+ $('run').addEventListener('click',()=>{
+  const g=$('grid');g.innerHTML='';const o=opts(),t0=performance.now();let pass=0,fixed=0,n=0;
+  for(const loc of ['en'])for(const t of TITLES)for(const s of SIZES){
+   const cv=document.createElement('canvas');const r=render(cv,s,t,loc,o,.5);n++;
+   if(r.ratio>=4.5)pass++;if(r.gA>.56)fixed++;
+   cv.setAttribute('aria-label',`${t.en}, ${s.label}, ${loc}`);g.appendChild(cv);
+  }
+  const ms=Math.round(performance.now()-t0);
+  $('stat').innerHTML=`<b>${n}</b> images in <b>${ms} ms</b> · ${pass} pass contrast · ${fixed} auto-fixed`;
+ });
+}
+
+build();bind();draw4();
+const fl=['800 40px Geist','500 20px Geist','800 40px Vazirmatn','900 40px "Noto Sans JP"'];
+const all=l=>TITLES.map(t=>t[l]).join('');
+Promise.all(fl.map(f=>document.fonts.load(f,f.includes('Vaz')?all('fa'):f.includes('JP')?all('ja'):all('en')))).then(draw4).catch(draw4);
+}
+</script>
+</body>
+</html>
