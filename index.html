@@ -98,6 +98,9 @@ figcaption{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-betwee
 .nav{display:flex;gap:10px;justify-content:space-between}
 .nav .go,.nav .ghost{min-height:44px}
 #back[hidden]{display:block;visibility:hidden}
+.tintbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;margin:0;display:grid;gap:8px}
+.tintbox legend{font-weight:700;font-size:15px;padding:0 4px}
+.tintbox:disabled .row2{opacity:.45}
 .presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .presets button{border:2px solid transparent;border-radius:10px;padding:0;background:none;cursor:pointer;display:grid;gap:4px;font-size:12px;color:var(--mute);text-align:center}
 .presets img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;display:block}
@@ -145,15 +148,18 @@ figcaption{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-betwee
         <label>Title<input id="ctitle" type="text" class="tx" value="The Quiet Orbit"></label>
         <label>Label<input id="clabel" type="text" class="tx" value="Original film"></label>
       </div>
-      <div class="row2">
-        <label>Tint color<input type="color" id="tint" value="#ff4f00"></label>
-        <label>Blend mode
-          <select id="blend"><option>multiply</option><option>screen</option><option>overlay</option><option>color</option><option selected>soft-light</option></select>
-        </label>
-      </div>
       <div><h3>Layers, bottom to top</h3><div class="layers" id="layers"></div></div>
+      <fieldset class="tintbox" id="tintbox">
+        <legend>Tint overlay</legend>
+        <div class="row2">
+          <label>Tint color<input type="color" id="tint" value="#ff4f00"></label>
+          <label>Tint blend mode
+            <select id="blend"><option>multiply</option><option>screen</option><option>overlay</option><option>color</option><option selected>soft-light</option></select>
+          </label>
+        </div>
+        <p class="note" id="tintnote" style="margin:0">How the colored tint mixes with the key art under it. Turn on the Tint layer above to use it.</p>
+      </fieldset>
       <label class="chk"><input type="checkbox" id="autofix" checked> Auto-fix low contrast</label>
-      <button class="go" id="go3" type="button">Render final files</button>
     </div>
 
     <div class="nav">
@@ -190,25 +196,30 @@ figcaption{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-betwee
 </div></section>
 
 <style>
-.code{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding-block:40px}
+.code{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding-block:32px;align-items:start}
+.code details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.code summary{cursor:pointer;list-style:none;display:grid;gap:4px;padding-inline-end:28px;position:relative}
+.code summary::-webkit-details-marker{display:none}
+.code summary::after{content:"+";position:absolute;inset-inline-end:0;top:0;font-size:26px;line-height:1;color:var(--acc);font-weight:700}
+.code details[open] summary::after{content:"\2212"}
+.code summary span{color:var(--mute);font-size:15px}
+.code details .box{margin-top:14px}
 @media(max-width:860px){.code{grid-template-columns:minmax(0,1fr)}}
-.code h2{font-size:28px;margin-bottom:6px}
+.code h2{font-size:22px}
 .code p{margin:0 0 12px;color:var(--mute)}
 .box{position:relative}
 pre{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0;font:13px/1.5 ui-monospace,Menlo,monospace;max-height:420px}
 .copy{position:absolute;top:8px;inset-inline-end:8px;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
 </style>
 <section class="wrap code">
-  <div>
-    <h2>The template, live</h2>
-    <p>This updates as you change the controls. It's the whole design, as data.</p>
+  <details>
+    <summary><h2>The template</h2><span>The whole design saved as data. A developer or a server reads this file to make the same artwork for any title, without opening a design app.</span></summary>
     <div class="box"><button class="copy" data-t="tpl">Copy</button><pre id="tpl"></pre></div>
-  </div>
-  <div>
-    <h2>The API call</h2>
-    <p>A production team or another tool asks for artwork the same way.</p>
+  </details>
+  <details>
+    <summary><h2>The API call</h2><span>How another tool, like a catalog system or a publishing pipeline, would ask a server for this artwork automatically when a new title is added.</span></summary>
     <div class="box"><button class="copy" data-t="api">Copy</button><pre id="api"></pre></div>
-  </div>
+  </details>
 </section>
 
 <style>
@@ -356,6 +367,7 @@ const cur=()=>S.cur;
 
 function draw4(){
  const t=cur(),o=opts();
+ $('tintbox').disabled=!S.on.tint;
  if(OUT.length){OUT=[];$('grid').innerHTML='';$('all').disabled=true;$('stat').textContent='Settings changed. Render again to get final files.'}
  for(const s of SIZES){
   const res=render($('cv-'+s.id),s,t,o,2);
@@ -531,7 +543,6 @@ function bindSteps(){
  $('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.s)});
  $('back').addEventListener('click',()=>go(STEP-1));
  $('next').addEventListener('click',()=>STEP<3?go(STEP+1):finalize());
- $('go3').addEventListener('click',finalize);
  $('fk').addEventListener('click',e=>{const b=e.target.closest('button');if(b)focusKey(b.dataset.k)});
  addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].filter(x=>x.type.startsWith('image/'));if(f.length){e.preventDefault();addLib(f);go(1)}});
  let n=0;
