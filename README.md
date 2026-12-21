@@ -19,7 +19,7 @@ Every title in a streaming catalog needs artwork in many shapes: a wide hero ban
 - **Contrast check.** The renderer samples the pixels behind the title, calculates the WCAG contrast ratio against white text, and can deepen the gradient automatically until the title passes AA (4.5:1).
 - **Template as JSON.** The current design is shown as a live JSON template, along with the API request a production tool would send.
 - **Batch rendering.** One click renders the whole sample catalog at every size and reports pass and fix counts.
-- **Bring your own art.** Upload any image and type a title to see the template applied to it.
+- **Upload first.** Drop in your own wide and tall key art, tap each image to set its focal point, and type a title and label. One image is enough; it's used for every size until you add the other. Three presets show how it works.
 
 ![Batch render of the sample catalog](docs/batch.png)
 
